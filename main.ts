@@ -333,7 +333,7 @@ class HourlyDipBot {
       }
 
       const stopHit = markVal * BPS <= held.cost * (BPS - PARAMS.stopLossBps);
-      const armed = info.peakValue * BPS >= held.cost * (BPS + PARAMS.takeProfitArmBps);
+      const armed = this.#isArmedT1(info, held.cost);
       const trailHit = armed && markVal * BPS <= info.peakValue * (BPS - PARAMS.trailGivebackBps);
       const holdLimit = armed ? PARAMS.armedMaxHoldBars : PARAMS.unarmedMaxHoldBars;
 
@@ -431,6 +431,7 @@ class HourlyDipBot {
           shallowestNonT1 = { sym, qty: held.qty, dd };
         }
       } else if (
+        !this.#isArmedT1(info, held.cost) &&
         seq - info.entrySeq >= PARAMS.minRotateHoldBars &&
         dd - bestCandidate.dd >= PARAMS.rotateSpreadBps
       ) {
@@ -444,6 +445,10 @@ class HourlyDipBot {
     if (victim !== null) {
       this.#pushSell(state, orders, victim.sym, victim.qty, false, PARAMS.sellMaxSlippageBps);
     }
+  }
+
+  #isArmedT1(info: OpenPositionInfo, cost: bigint): boolean {
+    return info.tier === 1 && info.peakValue * BPS >= cost * (BPS + PARAMS.takeProfitArmBps);
   }
 
   #collectProbeFloor(
